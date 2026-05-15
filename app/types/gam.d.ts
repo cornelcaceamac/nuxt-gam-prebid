@@ -1,3 +1,5 @@
+import type { GamSize } from '~/config/adSlots'
+
 export {}
 
 declare global {
@@ -44,8 +46,10 @@ declare global {
       requestBidsForSlots: (
         slots: Array<{
           divId: string
-          sizes: Array<[number, number]>
-          bids?: Array<Record<string, any>>
+          adUnitPath: string
+          placementKey: string
+          pageType: string
+          sizes: GamSize[]
         }>,
         options?: {
           cmpTimeout?: number

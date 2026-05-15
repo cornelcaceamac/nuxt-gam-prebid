@@ -8,39 +8,77 @@
 
   const PREBID_TIMEOUT = 2000;
 
-  const BANNER_SIZES = [
-    [970, 250],
-    [728, 90],
-    [300, 250]
-  ];
-
-  const BANNER_BIDS = [
-    {
-      bidder: 'criteo',
-      params: {
-        networkId: 9012,
-        pubid: '105804'
-      }
-    },
-    {
-      bidder: 'rtbhouse',
-      params: {
-        region: 'prebid-eu',
-        publisherId: 'XF4kvnVggHxHCg2lALtz'
-      }
-    },
-    {
-      bidder: 'adocean',
-      params: {
-        slaveId: 'adoceanroscngpmlphk',
-        masterId: 'uy4xu3cRXKQEgqJxhydOrqmP35bAai8KNQ2hXz5OvRL.l7',
-        emitter: 'ro.adocean.pl'
-      }
-    }
-  ];
-
   let prebidScriptLoadingPromise = null;
   let configured = false;
+
+  const BID_PROFILES = {
+    box_1: [
+      {
+        bidder: 'criteo',
+        params: {
+          networkId: 9012,
+          pubid: '105804'
+        }
+      },
+      {
+        bidder: 'rtbhouse',
+        params: {
+          bidfloor: 0.12,
+          region: 'prebid-eu',
+          publisherId: 'XF4kvnVggHxHCg2lALtz'
+        }
+      },
+      {
+        bidder: 'adocean',
+        params: {
+          slaveId: 'adoceanroscngpmlphk',
+          masterId: 'uy4xu3cRXKQEgqJxhydOrqmP35bAai8KNQ2hXz5OvRL.l7',
+          emitter: 'ro.adocean.pl'
+        }
+      }
+    ],
+
+    box_2: [
+      {
+        bidder: 'criteo',
+        params: {
+          networkId: 9012,
+          pubid: '105804'
+        }
+      },
+      {
+        bidder: 'rtbhouse',
+        params: {
+          bidfloor: 0.12,
+          region: 'prebid-eu',
+          publisherId: 'XF4kvnVggHxHCg2lALtz'
+        }
+      },
+      {
+        bidder: 'adocean',
+        params: {
+          slaveId: 'adoceanroscngpmlphk',
+          masterId: 'uy4xu3cRXKQEgqJxhydOrqmP35bAai8KNQ2hXz5OvRL.l7',
+          emitter: 'ro.adocean.pl'
+        }
+      }
+    ],
+
+    default: [
+      {
+        bidder: 'adocean',
+        params: {
+          slaveId: 'adoceanroscngpmlphk',
+          masterId: 'uy4xu3cRXKQEgqJxhydOrqmP35bAai8KNQ2hXz5OvRL.l7',
+          emitter: 'ro.adocean.pl'
+        }
+      }
+    ]
+  };
+
+  function getBidsForSlot(slot) {
+    return BID_PROFILES[slot.placementKey] || BID_PROFILES.default;
+  }
 
   function loadPrebidLibrary() {
     if (window.pbjs && typeof window.pbjs.requestBids === 'function') {
@@ -53,15 +91,15 @@
 
     prebidScriptLoadingPromise = new Promise(function (resolve, reject) {
       if (document.getElementById(PREBID_SCRIPT_ID)) {
-        const checkExistingScript = setInterval(function () {
+        const interval = setInterval(function () {
           if (window.pbjs && typeof window.pbjs.requestBids === 'function') {
-            clearInterval(checkExistingScript);
+            clearInterval(interval);
             resolve();
           }
         }, 50);
 
         setTimeout(function () {
-          clearInterval(checkExistingScript);
+          clearInterval(interval);
           reject(new Error('[ExternalPrebidWrapper] Prebid library timeout'));
         }, 5000);
 
@@ -228,16 +266,21 @@
   }
 
   function getNonPersonalizedAds(tcData) {
-    if (!tcData) {
-      return 1;
-    }
+    if (!tcData) return 1;
 
-    if (tcData.gdprApplies === false) {
-      return 0;
-    }
+    if (tcData.gdprApplies === false) return 0;
 
-    const hasPurpose1 = Boolean(tcData.purpose && tcData.purpose.consents && tcData.purpose.consents[1]);
-    const hasVendor755 = Boolean(tcData.vendor && tcData.vendor.consents && tcData.vendor.consents[755]);
+    const hasPurpose1 = Boolean(
+      tcData.purpose &&
+        tcData.purpose.consents &&
+        tcData.purpose.consents[1]
+    );
+
+    const hasVendor755 = Boolean(
+      tcData.vendor &&
+        tcData.vendor.consents &&
+        tcData.vendor.consents[755]
+    );
 
     return hasPurpose1 && hasVendor755 ? 0 : 1;
   }
@@ -247,10 +290,10 @@
       code: slot.divId,
       mediaTypes: {
         banner: {
-          sizes: slot.sizes || BANNER_SIZES
+          sizes: slot.sizes
         }
       },
-      bids: slot.bids || BANNER_BIDS
+      bids: getBidsForSlot(slot)
     };
   }
 
@@ -263,7 +306,6 @@
     return loadPrebidLibrary()
       .then(function () {
         configurePrebidOnce();
-
         return waitForCmp(cmpTimeout);
       })
       .then(function (tcData) {
@@ -283,6 +325,8 @@
 
             window.pbjs.addAdUnits(adUnits);
 
+            console.log('[ExternalPrebidWrapper] requestBids for:', adUnits);
+
             window.pbjs.requestBids({
               adUnits: adUnits,
               timeout: auctionTimeout,
@@ -290,8 +334,6 @@
                 if (typeof window.pbjs.setTargetingForGPTAsync === 'function') {
                   window.pbjs.setTargetingForGPTAsync(slotIds);
                 }
-
-                console.log('[ExternalPrebidWrapper] Bids back:', slotIds);
 
                 resolve({
                   nonPersonalizedAds: nonPersonalizedAds,
@@ -303,7 +345,7 @@
         });
       })
       .catch(function (error) {
-        console.warn('[ExternalPrebidWrapper] Auction failed, fallback GAM-only', error);
+        console.warn('[ExternalPrebidWrapper] fallback GAM-only', error);
 
         return {
           nonPersonalizedAds: 1,

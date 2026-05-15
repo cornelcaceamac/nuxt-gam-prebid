@@ -1,13 +1,15 @@
 <script setup lang="ts">
+import { AD_SLOTS, type AdSlotKey } from '~/config/adSlots'
+
 const props = defineProps<{
-  slotKey: 'box1' | 'box2'
+  slotKey: AdSlotKey
   background?: string
 }>()
 
-const { GAM_SLOTS, defineAndDisplaySlot, destroySlot } = useGam()
+const { defineAndDisplaySlot, destroySlot } = useGam()
 const { registerSlot, unregisterSlot } = useAdRefreshController()
 
-const slotConfig = computed(() => GAM_SLOTS[props.slotKey])
+const slotConfig = computed(() => AD_SLOTS[props.slotKey])
 
 onMounted(async () => {
   const slot = await defineAndDisplaySlot(props.slotKey)

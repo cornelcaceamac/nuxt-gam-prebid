@@ -1,8 +1,9 @@
-type ExternalPrebidSlot = {
-  divId: string
-  sizes: Array<[number, number]>
-  bids?: Array<Record<string, any>>
-}
+import type { AdSlotConfig } from '~/config/adSlots'
+
+type ExternalPrebidSlot = Pick<
+  AdSlotConfig,
+  'divId' | 'adUnitPath' | 'placementKey' | 'pageType' | 'sizes'
+>
 
 function waitForExternalPrebidWrapper(timeoutMs = 5000): Promise<void> {
   if (!import.meta.client) {
@@ -65,10 +66,7 @@ export function useExternalPrebidWrapper() {
 
   function removeSlots(slotIds: string[]) {
     if (!import.meta.client) return
-
-    if (!window.ExternalPrebidWrapper) return
-
-    window.ExternalPrebidWrapper.removeSlots(slotIds)
+    window.ExternalPrebidWrapper?.removeSlots(slotIds)
   }
 
   function removeSlot(slotId: string) {

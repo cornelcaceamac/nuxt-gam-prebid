@@ -1,33 +1,4 @@
-type GamSize = [number, number]
-
-type GamSlotConfig = {
-  divId: string
-  adUnitPath: string
-  sizes: GamSize[]
-}
-
-const GAM_SLOTS = {
-  box1: {
-    divId: 'div-gpt-ad-0dd789f4-f6be-4f6c-9d0c-940501eed8f7-0',
-    adUnitPath: '/32628511/Realitatea.netV2_home/300x250_ia_1',
-    sizes: [
-      [300, 250],
-      [336, 280],
-      [320, 100],
-      [300, 100]
-    ]
-  },
-
-  box2: {
-    divId: 'div-gpt-ad-7fe15407-409a-4c9f-9742-17a06d54dc46-0',
-    adUnitPath: '/32628511/Realitatea.netV2_home/300x250_ia_2',
-    sizes: [
-      [300, 250]
-    ]
-  }
-} satisfies Record<string, GamSlotConfig>
-
-type GamSlotKey = keyof typeof GAM_SLOTS
+import { AD_SLOTS, type AdSlotKey } from '~/config/adSlots'
 
 function getGoogletag() {
   if (!import.meta.client) return null
@@ -41,14 +12,14 @@ function getGoogletag() {
 export function useGam() {
   const { requestBidsForSlot, removeSlot } = useExternalPrebidWrapper()
 
-  function defineAndDisplaySlot(slotKey: GamSlotKey) {
+  function defineAndDisplaySlot(slotKey: AdSlotKey) {
     const googletag = getGoogletag()
 
     if (!googletag) {
       return Promise.resolve(null)
     }
 
-    const config = GAM_SLOTS[slotKey]
+    const config = AD_SLOTS[slotKey]
 
     return new Promise<any | null>((resolve) => {
       googletag.cmd.push(() => {
@@ -57,6 +28,9 @@ export function useGam() {
         if (existingSlot) {
           requestBidsForSlot({
             divId: config.divId,
+            adUnitPath: config.adUnitPath,
+            placementKey: config.placementKey,
+            pageType: config.pageType,
             sizes: config.sizes
           }).then(({ nonPersonalizedAds }) => {
             googletag.cmd.push(() => {
@@ -86,6 +60,9 @@ export function useGam() {
 
         requestBidsForSlot({
           divId: config.divId,
+          adUnitPath: config.adUnitPath,
+          placementKey: config.placementKey,
+          pageType: config.pageType,
           sizes: config.sizes
         }).then(({ nonPersonalizedAds }) => {
           googletag.cmd.push(() => {
@@ -99,11 +76,11 @@ export function useGam() {
     })
   }
 
-  function refreshSlot(slotKey: GamSlotKey) {
+  function refreshSlot(slotKey: AdSlotKey) {
     const googletag = getGoogletag()
     if (!googletag) return
 
-    const config = GAM_SLOTS[slotKey]
+    const config = AD_SLOTS[slotKey]
 
     googletag.cmd.push(() => {
       const slot = window.__GAM_DEFINED_SLOTS__?.[config.divId]
@@ -115,23 +92,26 @@ export function useGam() {
 
       requestBidsForSlot({
         divId: config.divId,
+        adUnitPath: config.adUnitPath,
+        placementKey: config.placementKey,
+        pageType: config.pageType,
         sizes: config.sizes
       }).then(({ nonPersonalizedAds }) => {
         googletag.cmd.push(() => {
           googletag.pubads().setRequestNonPersonalizedAds(nonPersonalizedAds)
           googletag.pubads().refresh([slot])
 
-          console.log('[GAM] manual refresh after Prebid:', config.divId)
+          console.log('[GAM] refreshed after Prebid:', config.divId)
         })
       })
     })
   }
 
-  function destroySlot(slotKey: GamSlotKey) {
+  function destroySlot(slotKey: AdSlotKey) {
     const googletag = getGoogletag()
     if (!googletag) return
 
-    const config = GAM_SLOTS[slotKey]
+    const config = AD_SLOTS[slotKey]
 
     googletag.cmd.push(() => {
       const slot = window.__GAM_DEFINED_SLOTS__?.[config.divId]
@@ -148,7 +128,7 @@ export function useGam() {
   }
 
   return {
-    GAM_SLOTS,
+    AD_SLOTS,
     defineAndDisplaySlot,
     refreshSlot,
     destroySlot

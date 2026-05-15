@@ -1,7 +1,9 @@
+import type { AdSlotKey } from '~/config/adSlots'
+
 type WinningSource = 'prebid' | 'adx' | 'direct' | null
 
 type RefreshSlotData = {
-  slotKey: 'box1' | 'box2'
+  slotKey: AdSlotKey
   divId: string
   slot: any
   element: HTMLElement
@@ -140,6 +142,7 @@ function handleRefresh(divId: string) {
   slotData.winningSource = null
 
   const { refreshSlot } = useGam()
+
   refreshSlot(slotData.slotKey)
 
   if (isElementInViewport(slotData.element)) {
@@ -175,7 +178,7 @@ function ensureGamListeners() {
 
 export function useAdRefreshController() {
   function registerSlot(params: {
-    slotKey: 'box1' | 'box2'
+    slotKey: AdSlotKey
     divId: string
     slot: any
     element: HTMLElement
